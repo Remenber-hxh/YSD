@@ -102,6 +102,8 @@ class GoodsAcceptanceSystem:
         # ===== 第3步：货物清单 =====
         self.step3_frame = ttk.LabelFrame(main_frame, text=" 第3步：货物清单 ", padding="10")
         self.step3_frame.grid(row=3, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
+        # 初始隐藏货物清单，根据模板类型动态显示
+        self.step3_frame.grid_remove()
 
         # 清单表格
         self.setup_goods_table()
@@ -219,7 +221,15 @@ class GoodsAcceptanceSystem:
                 self.current_template = tmpl
                 self.template_desc.config(text=tmpl['description'])
                 self.update_input_fields()
-                self.update_goods_table_headers()
+                
+                # 检查模板是否需要表格
+                if 'table_config' in tmpl:
+                    # 需要表格，显示货物清单并更新表格
+                    self.step3_frame.grid(row=3, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
+                    self.update_goods_table_headers()
+                else:
+                    # 不需要表格，隐藏货物清单
+                    self.step3_frame.grid_remove()
                 break
 
     def update_input_fields(self):
@@ -256,6 +266,10 @@ class GoodsAcceptanceSystem:
         if not self.current_template:
             return
 
+        # 检查模板是否需要表格
+        if 'table_config' not in self.current_template:
+            return
+
         # 清空现有数据
         for item in self.goods_tree.get_children():
             self.goods_tree.delete(item)
@@ -284,6 +298,10 @@ class GoodsAcceptanceSystem:
         """添加货物清单行"""
         if not self.current_template:
             messagebox.showwarning("提示", "请先选择模板")
+            return
+
+        # 检查模板是否需要表格
+        if 'table_config' not in self.current_template:
             return
 
         headers = self.current_template['table_config']['headers']
@@ -328,8 +346,12 @@ class GoodsAcceptanceSystem:
             self.goods_tree.item(item, values=values)
 
     def insert_example_data(self):
-        """插入示例货物数据"""
+        """插入示例数据"""
         if not self.current_template:
+            return
+
+        # 检查模板是否需要表格
+        if 'table_config' not in self.current_template:
             return
 
         self.goods_data = []  # 清空现有数据
@@ -476,20 +498,21 @@ class GoodsAcceptanceSystem:
             messagebox.showerror("错误", f"请填写以下必填信息：\n{', '.join(missing_fields)}")
             return
 
-        # 3. 收集货物数据
+        # 3. 收集货物数据（仅当模板需要表格时）
         goods_data = []
-        for item in self.goods_tree.get_children():
-            values = self.goods_tree.item(item)['values']
-            goods_data.append(list(values))
+        if 'table_config' in self.current_template:
+            for item in self.goods_tree.get_children():
+                values = self.goods_tree.item(item)["values"]
+                goods_data.append(list(values))
 
-        if not goods_data:
-            if not messagebox.askokcancel("提示", "货物清单为空，确定要继续吗？"):
-                return
+            if not goods_data:
+                if not messagebox.askokcancel("提示", "货物清单为空，确定要继续吗？"):
+                    return
 
-        # 4. 验证照片
+        # 4. 验证照片（可选，仅当有照片路径时验证）
         if not self.photo_paths:
-            if not messagebox.askokcancel("提示", "未添加验收照片，确定要继续吗？"):
-                return
+            # 照片是可选的，不需要强制验证
+            pass
 
         # 5. 更新状态，开始生成
         self.status_var.set("正在生成文档，请稍候...")
@@ -530,40 +553,59 @@ class GoodsAcceptanceSystem:
         context['year'] = str(current_date.year)
         context['month'] = str(current_date.month).zfill(2)
         context['day'] = str(current_date.day).zfill(2)
+        
+        # 处理模板变量兼容性，将带下划线的变量名复制到带空格的键名中
+        # 修复 jinja2 无法处理空格变量名的问题
+        if 'Start_Date' in context:
+            context['Start Date'] = context['Start_Date']
+        if 'End_Date' in context:
+            context['End Date'] = context['End_Date']
 
-        # 3. 处理货物清单
-        table_config = self.current_template['table_config']
-        max_inline_rows = table_config['max_inline_rows']
+        # 3. 处理货物清单（仅当模板需要时）
+        if 'table_config' in self.current_template:
+            table_config = self.current_template['table_config']
+            max_inline_rows = table_config['max_inline_rows']
 
-        # 判断是否内嵌表格
-        if len(goods_data) <= max_inline_rows:
-            # 创建内嵌表格
-            inline_table = self.create_inline_table(doc, goods_data, table_config)
-            context['inline_table'] = inline_table
-            context['show_attachment_table'] = False
+            # 判断是否内嵌表格
+            if len(goods_data) <= max_inline_rows:
+                # 创建内嵌表格
+                inline_table = self.create_inline_table(doc, goods_data, table_config)
+                context['inline_table'] = inline_table
+                context['show_attachment_table'] = False
+            else:
+                # 标记需要单独的附件表格
+                context['inline_table'] = ""
+                context['show_attachment_table'] = True
         else:
-            # 标记需要单独的附件表格
+            # 模板不需要表格，跳过表格处理
             context['inline_table'] = ""
-            context['show_attachment_table'] = True
+            context['show_attachment_table'] = False
 
         # 4. 渲染主文档
         doc.render(context)
 
-        # 5. 如果有单独的附件表格，添加附件一
-        if len(goods_data) > max_inline_rows:
+        # 5. 如果有单独的附件表格且模板需要表格，添加附件一
+        if 'table_config' in self.current_template and len(goods_data) > max_inline_rows:
             self.add_attachment_table(doc, goods_data, table_config, context.get('project_name', ''))
 
         # 6. 添加验收照片（附件二）
-        self.add_acceptance_photos(doc, self.photo_paths)
+        if self.photo_paths:
+            self.add_acceptance_photos(doc, self.photo_paths)
 
         # 7. 保存文档
         output_dir = self.base_dir / "output"
         output_dir.mkdir(exist_ok=True)
 
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        safe_name = re.sub(r'[^\w\s-]', '', context.get('project_name', '验收单')).strip()
+        # 获取安全的文件名
+        safe_name = "验收单"
+        # 尝试从context中获取项目名称或工程名称
+        for key in ['project_name', 'E_name']:
+            if key in context and context[key]:
+                safe_name = re.sub(r'[^\w\s-]', '', context[key]).strip()
+                break
         safe_name = safe_name[:50]  # 限制文件名长度
 
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         output_filename = f"{safe_name}_{timestamp}.docx"
         output_path = output_dir / output_filename
 

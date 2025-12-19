@@ -31,6 +31,34 @@
         "headers": ["序号", "名称", "规格", "数量", "含税单价（元）", "含税总价（元）", "签收数量"],
         "column_widths": [1.0, 2.5, 2.0, 1.5, 2.0, 2.0, 1.5]
       }
+    },
+    {
+      "name": "对甲工程类验收单",
+      "file": "templates/对甲工程类验收单.docx",
+      "description": "甲方为发包方的工程类验收单",
+      "type": "party_a",
+      "fields": {
+        "E_name": "工程名称",
+        "E_Address": "工程地点",
+        "E_Customer": "甲方单位",
+        "Start_Date": "开工日期",
+        "Number": "合同编号",
+        "End_Date": "竣工日期"
+      }
+    },
+    {
+      "name": "对乙工程类验收单",
+      "file": "templates/对乙工程类验收单.docx",
+      "description": "乙方为发包方的工程类验收单",
+      "type": "party_b",
+      "fields": {
+        "E_name": "工程名称",
+        "E_Address": "工程地点",
+        "E_Supplier": "施工单位",
+        "Start_Date": "开工日期",
+        "Number": "合同编号",
+        "End_Date": "竣工日期"
+      }
     }
   ],
   "photo_rules": {
