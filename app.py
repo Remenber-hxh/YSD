@@ -48,9 +48,32 @@ class GoodsAcceptanceSystem:
 
     def setup_ui(self):
         """构建用户界面"""
+        # 创建canvas和垂直滚动条
+        canvas = tk.Canvas(self.root)
+        scrollbar_y = ttk.Scrollbar(self.root, orient="vertical", command=canvas.yview)
+        
         # 主框架
-        main_frame = ttk.Frame(self.root, padding="15")
-        main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        main_frame = ttk.Frame(canvas, padding="15")
+        
+        # 绑定滚动事件
+        main_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(
+                scrollregion=canvas.bbox("all")
+            )
+        )
+        
+        # 将main_frame添加到canvas
+        canvas.create_window((0, 0), window=main_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar_y.set)
+        
+        # 布局canvas和滚动条
+        canvas.grid(row=0, column=0, sticky="nsew")
+        scrollbar_y.grid(row=0, column=1, sticky="ns")
+        
+        # 配置网格权重
+        self.root.columnconfigure(0, weight=1)
+        self.root.rowconfigure(0, weight=1)
 
         # 标题
         title = ttk.Label(main_frame, text="货物验收单智能生成系统",
@@ -98,13 +121,35 @@ class GoodsAcceptanceSystem:
         self.step4_frame = ttk.LabelFrame(main_frame, text=" 第4步：验收照片 ", padding="10")
         self.step4_frame.grid(row=4, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
 
-        # 照片预览区域
-        self.photos_frame = ttk.Frame(self.step4_frame)
-        self.photos_frame.pack(fill=tk.BOTH, expand=True)
-
         # 照片操作按钮
         photo_btn_frame = ttk.Frame(self.step4_frame)
-        photo_btn_frame.pack(fill=tk.X, pady=(5, 0))
+        photo_btn_frame.pack(fill=tk.X, pady=(0, 5))
+
+        # 照片预览区域（带滚动条）
+        photo_scroll_frame = ttk.Frame(self.step4_frame)
+        photo_scroll_frame.pack(fill=tk.BOTH, expand=True)
+
+        # 创建canvas和滚动条
+        self.photo_canvas = tk.Canvas(photo_scroll_frame)
+        self.photo_scrollbar_y = ttk.Scrollbar(photo_scroll_frame, orient="vertical", command=self.photo_canvas.yview)
+        self.photo_scrollbar_x = ttk.Scrollbar(photo_scroll_frame, orient="horizontal", command=self.photo_canvas.xview)
+
+        # 创建内部frame
+        self.photos_frame = ttk.Frame(self.photo_canvas)
+        self.photos_frame.bind("<Configure>", lambda e: self.photo_canvas.configure(scrollregion=self.photo_canvas.bbox("all")))
+
+        # 将内部frame添加到canvas
+        self.photo_canvas.create_window((0, 0), window=self.photos_frame, anchor="nw")
+        self.photo_canvas.configure(yscrollcommand=self.photo_scrollbar_y.set, xscrollcommand=self.photo_scrollbar_x.set)
+
+        # 布局
+        self.photo_canvas.grid(row=0, column=0, sticky="nsew")
+        self.photo_scrollbar_y.grid(row=0, column=1, sticky="ns")
+        self.photo_scrollbar_x.grid(row=1, column=0, sticky="ew")
+
+        # 配置网格权重
+        photo_scroll_frame.columnconfigure(0, weight=1)
+        photo_scroll_frame.rowconfigure(0, weight=1)
 
         ttk.Button(photo_btn_frame, text="📷 添加照片",
                    command=self.add_photos).pack(side=tk.LEFT, padx=(0, 10))
@@ -136,9 +181,7 @@ class GoodsAcceptanceSystem:
                                relief=tk.SUNKEN, anchor=tk.W, padding=(5, 2))
         status_bar.grid(row=6, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(10, 0))
 
-        # 配置网格权重
-        self.root.columnconfigure(0, weight=1)
-        self.root.rowconfigure(0, weight=1)
+        # 配置main_frame的网格权重
         main_frame.columnconfigure(2, weight=1)
         main_frame.rowconfigure(4, weight=1)
 
@@ -294,15 +337,15 @@ class GoodsAcceptanceSystem:
         if self.current_template['type'] == 'party_b':
             # 对乙模板示例数据（含数量）
             example_data = [
-                ["1", "服务器", "2", "DELL PowerEdge R740", ""],
-                ["2", "网络交换机", "1", "华为 S6720-54C-EI-48S-AC", ""],
-                ["3", "监控摄像头", "8", "海康威视 DS-2CD3T47WD-L", ""]
+                ["1", "服务器", "DELL PowerEdge R740", "2", ""],
+                ["2", "网络交换机", "华为 S6720-54C-EI-48S-AC", "1", ""],
+                ["3", "监控摄像头", "海康威视 DS-2CD3T47WD-L", "8", ""]
             ]
         else:
             # 对甲模板示例数据（含价格）
             example_data = [
-                ["1", "服务器", "2", "DELL PowerEdge R740", "45000.00", "90000.00", ""],
-                ["2", "网络交换机", "1", "华为 S6720-54C-EI-48S-AC", "28000.00", "28000.00", ""]
+                ["1", "服务器", "DELL PowerEdge R740", "2", "45000.00", "90000.00", ""],
+                ["2", "网络交换机", "华为 S6720-54C-EI-48S-AC", "1", "28000.00", "28000.00", ""]
             ]
 
         # 清空现有行
