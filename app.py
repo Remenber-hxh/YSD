@@ -16,6 +16,10 @@ from docx.oxml.ns import qn
 from PIL import Image, ImageTk
 import traceback
 
+# 自定义模块导入
+from models import GoodsItem, DocumentTemplate, DocumentContext, ValidationError, TemplateRenderError, FileNotFoundError
+from services import ConfigService, ValidationService, DocumentService, DataService
+
 
 class GoodsAcceptanceSystem:
     """货物验收单生成系统"""
@@ -27,7 +31,15 @@ class GoodsAcceptanceSystem:
 
         # 初始化
         self.base_dir = Path(os.path.dirname(os.path.abspath(__file__)))
-        self.config = self.load_config()
+        self.config_path = self.base_dir / "config.json"
+        
+        # 初始化服务层
+        self.config_service = ConfigService(self.config_path)
+        self.config = self.config_service.config
+        self.validation_service = ValidationService(self.config)
+        self.document_service = DocumentService(self.base_dir, self.config)
+        self.data_service = DataService(self.base_dir)
+        
         self.current_template = None
 
         # 数据存储
@@ -485,34 +497,31 @@ class GoodsAcceptanceSystem:
             return
 
         # 2. 收集基本信息
-        context = {}
+        basic_info = {}
         missing_fields = []
 
         for field_key, entry in self.field_widgets.items():
             value = entry.get().strip()
             if not value:
                 missing_fields.append(self.current_template['fields'][field_key])
-            context[field_key] = value
+            basic_info[field_key] = value
 
         if missing_fields:
             messagebox.showerror("错误", f"请填写以下必填信息：\n{', '.join(missing_fields)}")
             return
 
         # 3. 收集货物数据（仅当模板需要表格时）
-        goods_data = []
+        goods_items = []
         if 'table_config' in self.current_template:
-            for item in self.goods_tree.get_children():
-                values = self.goods_tree.item(item)["values"]
-                goods_data.append(list(values))
+            headers = self.current_template['table_config']['headers']
+            goods_items = self.data_service.goods_items_from_treeview(self.goods_tree, headers)
 
-            if not goods_data:
+            if not goods_items:
                 if not messagebox.askokcancel("提示", "货物清单为空，确定要继续吗？"):
                     return
 
         # 4. 验证照片（可选，仅当有照片路径时验证）
-        if not self.photo_paths:
-            # 照片是可选的，不需要强制验证
-            pass
+        photo_paths = [Path(p) for p in self.photo_paths]
 
         # 5. 更新状态，开始生成
         self.status_var.set("正在生成文档，请稍候...")
@@ -520,16 +529,31 @@ class GoodsAcceptanceSystem:
         self.root.update()
 
         try:
-            # 6. 生成文档
-            output_path = self.create_document(context, goods_data)
+            # 6. 创建模板对象
+            template_obj = DocumentTemplate.from_config(self.current_template, self.base_dir)
+            
+            # 7. 创建文档上下文
+            doc_context = DocumentContext(
+                template=template_obj,
+                goods_items=goods_items,
+                photo_paths=photo_paths,
+                basic_info=basic_info
+            )
+            
+            # 8. 生成文档
+            output_path = self.document_service.generate_document(doc_context)
 
             if output_path:
-                self.status_var.set(f"生成成功！文件已保存")
+                self.status_var.set(f"生成成功！文件已保存到：{output_path}")
 
                 # 询问是否打开文件
-                if messagebox.askyesno("成功", "✅ 验收单已生成！\n\n是否立即打开文件？"):
+                if messagebox.askyesno("成功", f"✅ 验收单已生成！\n\n文件路径：{output_path}\n\n是否立即打开文件？"):
                     os.startfile(output_path)
 
+        except TemplateRenderError as e:
+            error_msg = f"生成文档失败：\n{str(e)}"
+            messagebox.showerror("生成失败", error_msg)
+            self.status_var.set("生成失败，请检查错误信息")
         except Exception as e:
             error_msg = f"生成过程中出现错误：\n{str(e)}\n\n详细错误：\n{traceback.format_exc()}"
             messagebox.showerror("生成失败", error_msg)
