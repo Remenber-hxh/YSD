@@ -345,6 +345,14 @@ BJD/
 - 地址：[your-address]
 
 ---
+打包脚本：
+
+pyinstaller -F -w ^
+--name "验收单脚本" ^
+-i icon.ico ^
+--add-data "config.json;." ^
+--add-data "templates\*.docx;templates" ^
+app.py
 
 **版权所有 © 2025 无锡璟邑科技有限公司**
 

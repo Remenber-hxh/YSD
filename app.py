@@ -2,12 +2,14 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import json
 import os
+import sys  # 新增导入
 import re
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any
 
 # 核心库导入
+from docxtpl import DocxTemplate
 from docxtpl import DocxTemplate
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -17,6 +19,18 @@ import traceback
 from models import DocumentTemplate, DocumentContext, ValidationError, TemplateRenderError, FileNotFoundError
 from services import ConfigService, ValidationService, DocumentService
 
+# ============ 新增函数：资源路径获取 ============
+def get_resource_path(relative_path):
+    """获取资源的绝对路径。在开发环境和打包后均有效"""
+    try:
+        # PyInstaller创建临时文件夹后会存储路径在 _MEIPASS
+        base_path = sys._MEIPASS
+    except AttributeError:
+        # 不在打包环境中，则使用当前文件的目录
+        base_path = os.path.abspath(".")
+    
+    return os.path.join(base_path, relative_path)
+# ==============================================
 
 class GoodsAcceptanceSystem:
     """货物验收单生成系统"""
@@ -24,11 +38,14 @@ class GoodsAcceptanceSystem:
     def __init__(self, root):
         self.root = root
         self.root.title("验收单选择生成脚本")
-        self.root.geometry("800x600")
-
-        # 初始化
-        self.base_dir = Path(os.path.dirname(os.path.abspath(__file__)))
-        self.config_path = self.base_dir / "config.json"
+        self.root.geometry("500x600")
+        
+        # === 修改后的路径获取逻辑 ===
+        # 获取配置文件的正确路径（兼容打包环境）
+        config_path_str = get_resource_path("config.json")
+        self.config_path = Path(config_path_str)
+        self.base_dir = self.config_path.parent
+        # ==========================
         
         # 初始化服务层
         self.config_service = ConfigService(self.config_path)
@@ -37,12 +54,11 @@ class GoodsAcceptanceSystem:
         self.document_service = DocumentService(self.base_dir, self.config)
         
         self.current_template = None
-
-        # 数据存储
-        self.field_widgets = {}  # 字段输入框
-
-        # 创建界面
+        self.field_widgets = {}
+        
         self.setup_ui()
+    
+    # ... [后续代码保持不变] ...
 
     def load_config(self):
         """加载配置文件"""
@@ -82,7 +98,7 @@ class GoodsAcceptanceSystem:
         self.root.rowconfigure(0, weight=1)
 
         # 标题
-        title = ttk.Label(main_frame, text="货物验收单智能生成系统",
+        title = ttk.Label(main_frame, text="货物验收单生成脚本",
                           font=("微软雅黑", 16, "bold"), foreground="#2c3e50")
         title.grid(row=0, column=0, columnspan=2, pady=(0, 15))
 
@@ -172,26 +188,6 @@ class GoodsAcceptanceSystem:
             entry.delete(0, tk.END)
 
         self.status_var.set("表单已重置")
-
-    def show_help(self):
-        """显示使用说明"""
-        help_text = """
-        【使用说明】
-
-        1. 选择模板：
-           • 对乙货物类：乙方为发包方（无锡璟邑科技）
-           • 对甲货物类：甲方为发包方
-
-        2. 填写基本信息：
-           • 项目名称、项目地址、单位信息等
-
-        3. 生成文档：
-           • 点击【生成验收单】按钮
-           • 生成的文档保存在 output 文件夹中
-        """
-
-        messagebox.showinfo("使用说明", help_text)
-
     def generate_document(self):
         """生成验收单文档"""
         # 1. 验证模板选择
@@ -255,7 +251,7 @@ def main():
     """程序主入口"""
     root = tk.Tk()
 
-    # 设置窗口图标（如果有）
+    # 设置窗口图标
     try:
         root.iconbitmap('icon.ico')
     except:

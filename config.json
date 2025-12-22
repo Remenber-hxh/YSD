@@ -3,7 +3,7 @@
     {
       "name": "对乙货物类验收单",
       "file": "templates/对乙货物类验收单模版.docx",
-      "description": "乙方为发包方（无锡璟邑科技）",
+      "description": "无锡璟邑科技为发包单位",
       "type": "party_b",
       "fields": {
         "project_name": "项目名称",
@@ -14,7 +14,7 @@
     {
       "name": "对甲货物类验收单",
       "file": "templates/对甲货物类验收单模版.docx",
-      "description": "甲方为发包方",
+      "description": "无锡璟邑科技为承包单位",
       "type": "party_a",
       "fields": {
         "project_name": "项目名称",
@@ -25,7 +25,7 @@
     {
       "name": "对甲工程类验收单",
       "file": "templates/对甲工程类验收单.docx",
-      "description": "甲方为发包方的工程类验收单",
+      "description": "无锡璟邑科技为甲方单位",
       "type": "party_a",
       "fields": {
         "E_name": "工程名称",
@@ -39,7 +39,7 @@
     {
       "name": "对乙工程类验收单",
       "file": "templates/对乙工程类验收单.docx",
-      "description": "乙方为发包方的工程类验收单",
+      "description": "无锡璟邑科技为乙方单位",
       "type": "party_b",
       "fields": {
         "E_name": "工程名称",
