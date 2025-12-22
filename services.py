@@ -93,7 +93,7 @@ class DocumentService:
         self.base_dir = base_dir
         self.config = config
     
-    def generate_document(self, context: DocumentContext) -> Path:
+    def generate_document(self, context: DocumentContext, output_path: Optional[Path] = None) -> Path:
         """生成验收单文档"""
         try:
             # 1. 加载模板
@@ -114,9 +114,9 @@ class DocumentService:
             print(f"[调试] 主文档渲染完成")
             
             # 4. 保存文档
-            output_path = self.save_document(doc, context)
-            print(f"[调试] 文档保存成功，路径: {output_path}")
-            return output_path
+            saved_path = self.save_document(doc, context, output_path)
+            print(f"[调试] 文档保存成功，路径: {saved_path}")
+            return saved_path
             
         except Exception as e:
             traceback.print_exc()
@@ -145,29 +145,33 @@ class DocumentService:
         
         return doc_context
     
-    def save_document(self, doc: DocxTemplate, context: DocumentContext) -> Path:
+    def save_document(self, doc: DocxTemplate, context: DocumentContext, custom_path: Optional[Path] = None) -> Path:
         """保存文档"""
-        # 创建输出目录
-        output_dir = self.base_dir / "output"
-        output_dir.mkdir(exist_ok=True)
-        
-        # 生成文件名
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        
-        # 尝试从上下文获取项目名称或工程名称
-        project_name = context.basic_info.get("project_name", "")
-        if not project_name:
-            project_name = context.basic_info.get("E_name", "")
-        
-        # 安全的文件名
-        if project_name:
-            safe_name = re.sub(r'[^\w\s-]', '', project_name).strip()
-            safe_name = safe_name[:50]  # 限制文件名长度
+        if custom_path:
+            # 使用自定义路径
+            output_path = custom_path
         else:
-            safe_name = "验收单"
-        
-        output_filename = f"{safe_name}_{timestamp}.docx"
-        output_path = output_dir / output_filename
+            # 创建输出目录
+            output_dir = self.base_dir / "output"
+            output_dir.mkdir(exist_ok=True)
+            
+            # 生成文件名
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            
+            # 尝试从上下文获取项目名称或工程名称
+            project_name = context.basic_info.get("project_name", "")
+            if not project_name:
+                project_name = context.basic_info.get("E_name", "")
+            
+            # 安全的文件名
+            if project_name:
+                safe_name = re.sub(r'[^\w\s-]', '', project_name).strip()
+                safe_name = safe_name[:50]  # 限制文件名长度
+            else:
+                safe_name = "验收单"
+            
+            output_filename = f"{safe_name}_{timestamp}.docx"
+            output_path = output_dir / output_filename
         
         # 保存文档
         doc.save(str(output_path))

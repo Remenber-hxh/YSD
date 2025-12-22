@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 import json
 import os
 import sys  # 新增导入
@@ -209,23 +209,51 @@ class GoodsAcceptanceSystem:
             messagebox.showerror("错误", f"请填写以下必填信息：\n{', '.join(missing_fields)}")
             return
 
-        # 3. 更新状态，开始生成
+        # 3. 生成默认文件名
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        project_name = basic_info.get("project_name", "")
+        if not project_name:
+            project_name = basic_info.get("E_name", "")
+        if project_name:
+            safe_name = re.sub(r'[^\w\s-]', '', project_name).strip()
+            safe_name = safe_name[:50]  # 限制文件名长度
+        else:
+            safe_name = "验收单"
+        default_filename = f"{safe_name}_{timestamp}.docx"
+        
+        # 4. 弹出文件保存对话框
+        filetypes = [("Word文档", "*.docx")]
+        output_path_str = filedialog.asksaveasfilename(
+            defaultextension=".docx",
+            filetypes=filetypes,
+            initialfile=default_filename,
+            title="选择文件保存位置"
+        )
+        
+        if not output_path_str:
+            # 用户取消选择
+            self.status_var.set("生成已取消")
+            return
+        
+        output_path = Path(output_path_str)
+
+        # 5. 更新状态，开始生成
         self.status_var.set("正在生成文档，请稍候...")
         self.generate_btn.config(state="disabled")
         self.root.update()
 
         try:
-            # 4. 创建模板对象
+            # 6. 创建模板对象
             template_obj = DocumentTemplate.from_config(self.current_template, self.base_dir)
             
-            # 5. 创建文档上下文
+            # 7. 创建文档上下文
             doc_context = DocumentContext(
                 template=template_obj,
                 basic_info=basic_info
             )
             
-            # 6. 生成文档
-            output_path = self.document_service.generate_document(doc_context)
+            # 8. 生成文档，传入自定义保存路径
+            output_path = self.document_service.generate_document(doc_context, output_path)
 
             if output_path:
                 self.status_var.set(f"生成成功！文件已保存到：{output_path}")
