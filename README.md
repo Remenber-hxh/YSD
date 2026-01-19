@@ -348,7 +348,7 @@ BJD/
 打包脚本：
 
 pyinstaller -F -w ^
---name "验收单脚本" ^
+--name "验收单脚本 V1.2" ^
 -i icon.ico ^
 --add-data "config.json;." ^
 --add-data "templates\*.docx;templates" ^

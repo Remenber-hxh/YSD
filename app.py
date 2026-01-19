@@ -12,8 +12,11 @@ from typing import Dict, Any
 # 设置标准输出编码为UTF-8，支持表情字符
 if sys.platform.startswith('win'):
     # Windows环境下设置控制台编码
-    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+    # 只在stdout和stderr不为None时进行设置（解决打包后windowed模式下的AttributeError）
+    if sys.stdout is not None and hasattr(sys.stdout, 'buffer'):
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    if sys.stderr is not None and hasattr(sys.stderr, 'buffer'):
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 # 核心库导入
 from docxtpl import DocxTemplate
@@ -257,7 +260,14 @@ class GoodsAcceptanceSystem:
             elif field_key == "P":
                 entry.insert(0, "5")
             elif field_key == "Remarks":
-                entry.insert("1.0", "备注：本合同x%质保金应为xxx元，截至目前已收款xxxx元，未收款为xxx款结元，收尾算金额为xxx元")
+                entry.insert("1.0", "注：本合同x%质保金应为xxx元，截至目前已收款xxxx元，未收款为xxx款结元，收尾算金额为xxx元")
+            
+            # 为合同金额和质保金比例字段添加事件绑定，用于自动计算质保金金额
+            if field_key in ["Amount", "P"]:
+                entry.bind("<KeyRelease>", self.calculate_warranty_deposit)
+            elif field_key == "W_deposit":
+                # 质保金金额字段默认填充为0
+                entry.insert(0, "0")
 
     def reset_form(self):
         """重置表单"""
@@ -269,6 +279,35 @@ class GoodsAcceptanceSystem:
                 widget.delete(0, tk.END)
 
         self.status_var.set("表单已重置")
+    
+    def calculate_warranty_deposit(self, event=None):
+        """自动计算质保金金额：W_deposit = Amount * P / 100"""
+        try:
+            # 获取合同金额和质保金比例字段
+            amount_widget = self.field_widgets.get("Amount")
+            p_widget = self.field_widgets.get("P")
+            w_deposit_widget = self.field_widgets.get("W_deposit")
+            
+            if not all([amount_widget, p_widget, w_deposit_widget]):
+                return
+            
+            # 获取输入值
+            amount_str = amount_widget.get().strip()
+            p_str = p_widget.get().strip()
+            
+            # 尝试将输入值转换为数字
+            amount = float(amount_str) if amount_str else 0
+            p = float(p_str) if p_str else 0
+            
+            # 计算质保金金额：合同金额 * 质保金比例（转换为小数）
+            w_deposit = amount * p / 100
+            
+            # 将计算结果填入质保金金额字段，保留两位小数
+            w_deposit_widget.delete(0, tk.END)
+            w_deposit_widget.insert(0, f"{w_deposit:.2f}")
+        except ValueError:
+            # 如果输入值无法转换为数字，不进行计算
+            pass
     def generate_document(self):
         """生成验收单文档"""
         # 1. 验证模板选择
@@ -286,7 +325,8 @@ class GoodsAcceptanceSystem:
                 value = widget.get("1.0", tk.END).strip()
             else:
                 value = widget.get().strip()
-            if not value:
+            # 备注字段（Remarks）不是必填项，不填写也可以生成文件
+            if not value and field_key != "Remarks":
                 missing_fields.append(self.current_template['fields'][field_key])
             basic_info[field_key] = value
 
