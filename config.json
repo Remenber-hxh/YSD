@@ -28,12 +28,12 @@
       "description": "无锡璟邑科技为甲方单位",
       "type": "party_a",
       "fields": {
-        "E_name": "工程名称",
-        "E_Address": "工程地点",
+        "E_name": "服务名称", 
+        "E_Address": "服务地点",
         "E_Customer": "甲方单位",
-        "Start_Date": "开工日期",
-        "Number": "合同编号",
-        "End_Date": "竣工日期"
+        "Start_Date": "服务日期",
+        "End_Date": "截止日期",
+        "E_Services": "具体服务内容"
       }
     },
     {
@@ -42,13 +42,50 @@
       "description": "无锡璟邑科技为乙方单位",
       "type": "party_b",
       "fields": {
-        "E_name": "工程名称",
-        "E_Address": "工程地点",
-        "E_Supplier": "施工单位",
-        "Start_Date": "开工日期",
-        "Number": "合同编号",
-        "End_Date": "竣工日期"
+        "E_name": "服务名称", 
+        "E_Address": "服务地点",
+        "E_Supplier": "服务单位",
+        "Start_Date": "服务日期",
+        "End_Date": "截止日期",
+        "E_Services": "具体服务内容"
       }
+    },
+    {
+    "name": "维保类验收单模板",
+    "file": "templates/维保类验收单模版.docx",
+    "description": "维保服务验收单模板",
+    "type": "maintenance",
+    "fields": {
+      "M_Name": "维保项目名称",
+      "Project_Address": "项目地址",
+      "Party_B": "维保单位",
+      "M_worker": "维保人员",
+      "Service_Description": "主要服务内容",
+      "Services": "具体服务内容"
     }
-  ]
+  },
+  {
+    "name": "质保金支付结算模板",
+    "file": "templates/质保金支付结算模板.docx",
+    "description": "质保金支付结算相关模板",
+    "type": "payment",
+    "fields": {
+      "PartyA": "甲方单位名称",
+      "PartyB": "乙方单位名称",
+      "Contract_Name": "合同名称",
+      "Amount": "合同金额",
+      "Warranty_deposit": "质保金金额",
+      "Warranty_period": "质保期",
+      "C_Warranty_period": "合同约定质保期限",
+      "Project_Name": "项目名称",
+      "Payment_Date": "支付日期",
+      "year": "年",
+      "month": "月",
+      "day": "日",
+      "P": "百分比%",
+      "T_Amount": "折算后质保金",
+      "Remarks": "备注"
+    }
+  }
+]
 }

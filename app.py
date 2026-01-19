@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog, scrolledtext
 import json
 import os
 import sys  # 新增导入
@@ -33,11 +33,11 @@ def get_resource_path(relative_path):
 # ==============================================
 
 class GoodsAcceptanceSystem:
-    """货物验收单生成系统"""
+    """验收单质保金生成系统"""
 
     def __init__(self, root):
         self.root = root
-        self.root.title("验收单选择生成脚本")
+        self.root.title("验收单，质保金选择生成脚本")
         self.root.geometry("500x600")
         
         # === 修改后的路径获取逻辑 ===
@@ -98,7 +98,7 @@ class GoodsAcceptanceSystem:
         self.root.rowconfigure(0, weight=1)
 
         # 标题
-        title = ttk.Label(main_frame, text="货物验收单生成脚本",
+        title = ttk.Label(main_frame, text="验收单，质保金生成脚本",
                           font=("微软雅黑", 16, "bold"), foreground="#2c3e50")
         title.grid(row=0, column=0, columnspan=2, pady=(0, 15))
 
@@ -125,7 +125,7 @@ class GoodsAcceptanceSystem:
         button_frame = ttk.Frame(main_frame)
         button_frame.grid(row=3, column=0, columnspan=2, pady=(20, 10))
 
-        self.generate_btn = ttk.Button(button_frame, text="🚀 生成验收单",
+        self.generate_btn = ttk.Button(button_frame, text="🚀 生成文件",
                                        command=self.generate_document,
                                        width=20)
         self.generate_btn.pack(side=tk.LEFT, padx=(0, 20))
@@ -168,8 +168,14 @@ class GoodsAcceptanceSystem:
             ttk.Label(self.step2_frame, text=f"{field_label}：").grid(
                 row=i, column=0, sticky=tk.W, pady=5, padx=(0, 10))
 
-            entry = ttk.Entry(self.step2_frame, width=40)
-            entry.grid(row=i, column=1, sticky=tk.W, pady=5)
+            # 根据字段类型创建不同的输入控件
+            if field_key in ["Services", "E_Services"]:
+                # 创建多行文本框
+                entry = scrolledtext.ScrolledText(self.step2_frame, width=40, height=6, wrap=tk.WORD)
+                entry.grid(row=i, column=1, sticky=tk.W, pady=5)
+            else:
+                entry = ttk.Entry(self.step2_frame, width=40)
+                entry.grid(row=i, column=1, sticky=tk.W, pady=5)
 
             self.field_widgets[field_key] = entry
 
@@ -180,12 +186,75 @@ class GoodsAcceptanceSystem:
                 entry.insert(0, "无锡市新吴区XX路XX号")
             elif field_key in ["Supplier", "Customer"]:
                 entry.insert(0, "示例单位")
+            # 插入工程类值
+            if field_key == "E_name":
+                entry.insert(0, "XX服务名称")
+            elif field_key == "E_Address":
+                entry.insert(0, "无锡市新吴区XX路XX号")
+            elif field_key in ["E_Customer", "E_Supplier"]:
+                entry.insert(0, "示例单位")
+            # elif field_key == "Number":
+            #     entry.insert(0, "合同编号（如无需合同编号，可留空）")
+            elif field_key == "Start_Date":
+                entry.insert(0, "2024-01-01")
+            elif field_key == "End_Date":
+                entry.insert(0, "2024-01-31")
+            elif field_key == "E_Services":
+                # 多行文本框插入示例值
+                entry.insert("1.0", "服务内容")
+            # 维保类模板示例值
+            elif field_key == "M_Name":
+                entry.insert(0, "XX酒店XX维保（月份）")
+            elif field_key == "Project_Address":
+                entry.insert(0, "无锡市新吴区XX路XX号")
+            elif field_key == "Party_B":
+                entry.insert(0, "乙方单位名称")
+            elif field_key == "M_worker":
+                entry.insert(0, "乙方维保人员")
+            elif field_key == "Service_Description":
+                entry.insert(0, "（月份）服务说明")
+            elif field_key == "Services":
+                # 多行文本框插入示例值
+                entry.insert("1.0", "分别XX月份，做了XX具体维保内容，根据维保报告进行梳理服务")
+            
+            # 插入质保金类值
+            if field_key == "PartyA":
+                entry.insert(0, "甲方单位")
+            elif field_key == "PartyB":
+                entry.insert(0, "乙方供应商单位")
+            elif field_key == "Contract_Name":
+                entry.insert(0, "依据签订的合同名称，xx合同即为xx项目")
+            elif field_key == "Amount":
+                entry.insert(0, "依据签订的合同金额")
+            elif field_key == "Warranty_deposit":
+                entry.insert(0, "依据签订合同的质保金金额")
+            elif field_key == "Warranty_period":
+                entry.insert(0, "依据合同签订的质保期年限")
+            elif field_key == "C_Warranty_period":
+                entry.insert(0, "按照合同约定的质保截止，若合同未规定则依据合同签订日期起算")
+            elif field_key == "Project_Name":
+                entry.insert(0, "项目名称：xxxx合同，最后的合同两字改为项目")
+            elif field_key == "year":
+                entry.insert(0, "年（根据签订合同后，完成的交付日期，可参考原先的验收单）")
+            elif field_key == "month":
+                entry.insert(0, "月")
+            elif field_key == "day":
+                entry.insert(0, "日")
+            elif field_key == "P":
+                entry.insert(0, "依据合同约定的质保金比例")
+            elif field_key == "T_Amount":
+                entry.insert(0, "依据合同约定的质保金比例，结合实际付款，填写需要结算的质保金金额")
+            elif field_key == "Remarks":
+                entry.insert(0, "备注：本合同 %质保金应为  元，截至目前已收款  元，未收款为  元，收尾款结算金额为  元")
 
     def reset_form(self):
         """重置表单"""
         # 清空输入字段
-        for entry in self.field_widgets.values():
-            entry.delete(0, tk.END)
+        for widget in self.field_widgets.values():
+            if isinstance(widget, (tk.Text, scrolledtext.ScrolledText)):
+                widget.delete("1.0", tk.END)
+            else:
+                widget.delete(0, tk.END)
 
         self.status_var.set("表单已重置")
     def generate_document(self):
@@ -199,8 +268,12 @@ class GoodsAcceptanceSystem:
         basic_info = {}
         missing_fields = []
 
-        for field_key, entry in self.field_widgets.items():
-            value = entry.get().strip()
+        for field_key, widget in self.field_widgets.items():
+            # 区分不同类型的输入控件
+            if isinstance(widget, (tk.Text, scrolledtext.ScrolledText)):
+                value = widget.get("1.0", tk.END).strip()
+            else:
+                value = widget.get().strip()
             if not value:
                 missing_fields.append(self.current_template['fields'][field_key])
             basic_info[field_key] = value
@@ -296,9 +369,9 @@ if __name__ == "__main__":
     # 检查必要的库
     try:
         from docxtpl import DocxTemplate
-        print("✅ 依赖库检查通过")
+        print("[√] 依赖库检查通过")
     except ImportError as e:
-        print("❌ 缺少必要的库，请运行以下命令安装：")
+        print("[×] 缺少必要的库，请运行以下命令安装：")
         print("pip install docxtpl python-docx")
         input("按Enter键退出...")
         exit(1)
