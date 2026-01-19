@@ -119,6 +119,9 @@ class GoodsAcceptanceSystem:
         # 配置网格权重
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(0, weight=1)
+        
+        # 绑定鼠标滚轮事件
+        canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-1*(e.delta/120)), "units"))
 
         # 标题
         title = ttk.Label(main_frame, text="验收单，质保金生成脚本",
