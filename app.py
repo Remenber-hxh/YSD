@@ -4,9 +4,16 @@ import json
 import os
 import sys  # 新增导入
 import re
+import io
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any
+
+# 设置标准输出编码为UTF-8，支持表情字符
+if sys.platform.startswith('win'):
+    # Windows环境下设置控制台编码
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 # 核心库导入
 from docxtpl import DocxTemplate
@@ -14,6 +21,22 @@ from docxtpl import DocxTemplate
 from docx.shared import Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 import traceback
+
+# 安全打印函数，支持表情字符
+def safe_print(*args, **kwargs):
+    """安全打印函数，处理编码问题，支持表情字符"""
+    try:
+        print(*args, **kwargs)
+    except UnicodeEncodeError:
+        # 降级处理：替换所有非ASCII字符
+        def replace_non_ascii(s):
+            if isinstance(s, str):
+                return ''.join(c if ord(c) < 128 else '?' for c in s)
+            return s
+        
+        # 处理所有参数
+        safe_args = [replace_non_ascii(arg) for arg in args]
+        print(*safe_args, **kwargs)
 
 # 自定义模块导入
 from models import DocumentTemplate, DocumentContext, ValidationError, TemplateRenderError, FileNotFoundError
@@ -169,7 +192,7 @@ class GoodsAcceptanceSystem:
                 row=i, column=0, sticky=tk.W, pady=5, padx=(0, 10))
 
             # 根据字段类型创建不同的输入控件
-            if field_key in ["Services", "E_Services"]:
+            if field_key in ["Services", "E_Services", "Remarks"]:
                 # 创建多行文本框
                 entry = scrolledtext.ScrolledText(self.step2_frame, width=40, height=6, wrap=tk.WORD)
                 entry.grid(row=i, column=1, sticky=tk.W, pady=5)
@@ -223,29 +246,15 @@ class GoodsAcceptanceSystem:
             elif field_key == "PartyB":
                 entry.insert(0, "乙方供应商单位")
             elif field_key == "Contract_Name":
-                entry.insert(0, "依据签订的合同名称，xx合同即为xx项目")
-            elif field_key == "Amount":
-                entry.insert(0, "依据签订的合同金额")
-            elif field_key == "Warranty_deposit":
-                entry.insert(0, "依据签订合同的质保金金额")
+                entry.insert(0, "xx项目")
             elif field_key == "Warranty_period":
-                entry.insert(0, "依据合同签订的质保期年限")
-            elif field_key == "C_Warranty_period":
-                entry.insert(0, "按照合同约定的质保截止，若合同未规定则依据合同签订日期起算")
-            elif field_key == "Project_Name":
-                entry.insert(0, "项目名称：xxxx合同，最后的合同两字改为项目")
+                entry.insert(0, "一")
             elif field_key == "year":
-                entry.insert(0, "年（根据签订合同后，完成的交付日期，可参考原先的验收单）")
-            elif field_key == "month":
-                entry.insert(0, "月")
-            elif field_key == "day":
-                entry.insert(0, "日")
+                entry.insert(0, "2026年x月x日")
             elif field_key == "P":
-                entry.insert(0, "依据合同约定的质保金比例")
-            elif field_key == "T_Amount":
-                entry.insert(0, "依据合同约定的质保金比例，结合实际付款，填写需要结算的质保金金额")
+                entry.insert(0, "5")
             elif field_key == "Remarks":
-                entry.insert(0, "备注：本合同 %质保金应为  元，截至目前已收款  元，未收款为  元，收尾款结算金额为  元")
+                entry.insert("1.0", "备注：本合同x%质保金应为xxx元，截至目前已收款xxxx元，未收款为xxx款结元，收尾算金额为xxx元")
 
     def reset_form(self):
         """重置表单"""
@@ -369,10 +378,10 @@ if __name__ == "__main__":
     # 检查必要的库
     try:
         from docxtpl import DocxTemplate
-        print("[√] 依赖库检查通过")
+        safe_print("✅ 依赖库检查通过")
     except ImportError as e:
-        print("[×] 缺少必要的库，请运行以下命令安装：")
-        print("pip install docxtpl python-docx")
+        safe_print("❌ 缺少必要的库，请运行以下命令安装：")
+        safe_print("pip install docxtpl python-docx")
         input("按Enter键退出...")
         exit(1)
 

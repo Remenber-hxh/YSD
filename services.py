@@ -126,12 +126,7 @@ class DocumentService:
         """构建文档生成上下文"""
         # 基础信息
         doc_context = context.basic_info.copy()
-        
-        # 添加当前日期
-        current_date = datetime.now()
-        doc_context['year'] = str(current_date.year)
-        doc_context['month'] = str(current_date.month).zfill(2)
-        doc_context['day'] = str(current_date.day).zfill(2)
+                
         
         # 处理模板变量兼容性
         # 将带下划线的变量名复制到带空格的键名中

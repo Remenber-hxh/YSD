@@ -72,18 +72,12 @@
     "fields": {
       "PartyA": "甲方单位名称",
       "PartyB": "乙方单位名称",
-      "Contract_Name": "合同名称",
-      "Amount": "合同金额",
-      "Warranty_deposit": "质保金金额",
-      "Warranty_period": "质保期",
-      "C_Warranty_period": "合同约定质保期限",
-      "Project_Name": "项目名称",
-      "Payment_Date": "支付日期",
-      "year": "年",
-      "month": "月",
-      "day": "日",
-      "P": "百分比%",
-      "T_Amount": "折算后质保金",
+      "Contract_Name": "项目（合同）名称",
+      "Amount": "合同金额（元）",
+      "W_deposit": "质保金金额（元）",
+      "Warranty_period": "质保期（年）",
+      "year": "合同约定质保期限",
+      "P": "质保金比例(%)",
       "Remarks": "备注"
     }
   }
